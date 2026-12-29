@@ -1,12 +1,41 @@
 ---
 name: video2dsprite
-description: Turn one approved master still into a character's whole animated sprite set - one image-to-video clip per action (idle, walk, run, attack, jump, hurt, cast and so on), all from that still, generated through generate2dmedia route_media.py (the xAI API when a key is configured, else the local Grok CLI) - then gate each take, key it with a soft matte, register it to the master, pick loops or retime actions, finish (HD by default, pixel on request) and package fixed-canvas frames, alpha WebM, packed MP4 for iPhone and a PNG fallback with engine metadata and a JS runtime. Also processes a supplied clip. Use for character and creature animation, fluid motion and any video-to-sprite work. Not for FX, icon or prop sheets (generate2dsprite), maps or plate loops (generate2dmap), code-drawn animation (codeart2d, only on request) or calling a video API by itself (generate2dmedia).
+description: Animate characters from an approved still or supplied footage. Use Codex image generation for fixed-canvas sprite frames for individual actions or complete character sets, or process image-to-video clips for fluid motion and video exports.
 ---
 
 # Video to 2D Animation
 
-An approved still sets identity and geometry, a video model supplies motion, and deterministic
-tools prepare it for the engine. Video is not promised to be smaller, seamless or cheaper than sheets.
+## Choose the motion source
+
+For a Codex request for any character action or a complete sprite set, use the built-in image generator when available and the deliverable is sprite frames or an animated preview. This route needs only the master image, image generation and image processing. Skip video-provider discovery, ffmpeg checks and the clip pipeline below.
+
+When the user supplies footage, requests image-to-video generation, or needs continuous motion from footage, follow the video workflow below. Process supplied footage directly. Check provider availability only when generating new footage.
+
+### Codex sprite-sheet workflow
+
+For a complete character set, generate and review all ten actions in script ACTION_PRESETS (sprite_set.py). For named actions, generate the requested subset. The video planner's six-action default is a subset; give plan the explicit --actions idle,walk,run,attack,jump,hurt,cast,guard,victory,defeat for a full video set.
+
+| Action | Poses to generate and review | Playback |
+|---|---|---|
+| idle | Rest, breathe in, breathe out | Loop |
+| walk | Near-foot contact, down, pass, up; repeat with far foot leading | Loop |
+| run | Alternate contact, compression, push-off and flight | Loop |
+| attack | Anticipate, strike, hold contact, recover to rest | Once |
+| jump | Crouch, take off, rise, apex, descend, land, settle | Once |
+| hurt | Recoil, peak reaction, recover | Once |
+| cast | Gather, release, follow through, recover | Once |
+| guard | Raise guard, brace, hold, lower | Once |
+| victory | Celebrate and settle into the victory pose | Hold final pose |
+| defeat | Lose balance, slump and settle | Hold final pose |
+
+1. Inspect the approved master and attach it as an image reference for every action. Use the requested frame size, anchor, facing, frame count and timing when specified. Otherwise use the skill's action timing (ONESHOT_TIMING in sprite_set.py) where defined and select enough drawings to convey each phase. Attack has a 700 ms target, hit at 40% and 80 ms hold; the preset does not prescribe a drawing count.
+2. Generate one transparent sheet per action, using equal cells, constant scale, camera, facing and equipment. Specify reading order and distinct poses. For an eight-frame walk use a four-column, two-row grid.
+3. Keep the original sheet; split cells in order, use a shared scale and anchor, and use nearest-neighbor sampling for pixel art. Align grounded contacts while preserving airborne height. Export numbered transparent PNGs, frame durations and a preview with the action's playback behavior in a new version directory.
+4. Reopen each export and verify frame count, dimensions, alpha, timing and playback behavior. Inspect identity, equipment and clipping at game scale. Check seams on loops, alternating leads on gaits, flight and landing on jumps, contact timing on attacks and final holds on victory and defeat. Regenerate unclear poses. Report per-action results and actual provenance; distinguish file checks, visual review and in-game playback.
+
+## Video workflow
+
+The remaining sections describe footage generation, processing and delivery.
 
 ## Use when
 
@@ -20,7 +49,7 @@ tools prepare it for the engine. Video is not promised to be smaller, seamless o
 - Water, fire or mist inside a still scene plate: [generate2dmap](../generate2dmap/SKILL.md). Only an API or CLI call: [generate2dmedia](../generate2dmedia/SKILL.md).
 - Code-drawn animation the user asked for: [codeart2d](../codeart2d/SKILL.md).
 
-## Capability check (once per session)
+## Capability check for video generation
 
 Run `python "<skill-dir>/../generate2dmedia/scripts/forge_doctor.py" --host-tools <tools> --save <output>/doctor.json`, where `<tools>` lists the media tools in your own tool list (`image_gen`, `image_edit`, `image_to_video`) or `none`. Its `ROUTES` block shows which API keys are configured (yes or no), the local readiness and the resolved order. If `encoding.stdout` fails, set `PYTHONUTF8=1`. `python "<skill-dir>/scripts/video2dsprite.py" doctor` checks ffmpeg (5.1+, VP9 alpha round trip).
 
@@ -57,7 +86,7 @@ For a character's game set, use `sprite_set.py`: one approved master (generate2d
 
 ## Host notes
 
-- **Codex:** no native image-to-video tool; `route_media.py` takes the xAI API or the Grok CLI. Look at review images with `view_image`.
+- **Codex:** use the sprite-sheet workflow above for frame animation. For new footage, check available video routes with the doctor. Look at review images with `view_image`.
 - **Claude Code:** no media tools; `route_media.py` takes the route. Look at review PNGs and contact sheets with Read; run tools with Bash; `<skill-dir>` is `${CLAUDE_SKILL_DIR}`.
 - **Grok:** its native `image_to_video` tool is your own tool; the same `grok` executable is the "Grok (local CLI)" route for other hosts.
 

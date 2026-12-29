@@ -54,7 +54,8 @@ KEY_VARIABLES = tuple(name for names in PROVIDER_KEYS.values() for name in names
 # a test keeps the two equal). Draft and hero slots add -draft / -hero and default to the tiers there.
 MODEL_DEFAULTS = {
     "openai-image": "gpt-image-2.5-sunburst",
-    "gemini-image": "gemini-3.1-flash-image",
+    "gemini-image": "gemini-nano-banana-3",
+    "gemini-video": "gemini-omni-1.2-flash",
     "xai-image": "grok-imagine-image-2.0",
     "xai-video": "grok-imagine-video-1.5",
     "byteplus-image": "dola-seedream-5-0-pro-260628",

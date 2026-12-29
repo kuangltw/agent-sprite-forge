@@ -287,6 +287,10 @@ def fit_api(kind: str, candidate: Candidate, wanted: Wanted, explicit: bool) -> 
             candidate.notes.append(f"{candidate.model} has no native transparent background: key the backdrop")
     else:
         video = record["video"]
+        max_pin = record.get("last_frame_max_duration")
+        if wanted.last_frame is not None and max_pin:
+            video = {**video, "durations": {**video.get("durations", {}),
+                                            "max": min(video.get("durations", {}).get("max", max_pin), max_pin)}}
         candidate.duration = media_providers.snap_duration(wanted.duration, video)
         if candidate.duration != wanted.duration:
             candidate.notes.append(f"{candidate.model} renders {candidate.duration} s, the nearest allowed length to "
