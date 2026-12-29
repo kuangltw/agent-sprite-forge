@@ -418,6 +418,8 @@ def test_local_fallthrough_and_no_route_for_video(env, capsys, monkeypatch, tmp_
     code, result, _ = run(capsys, "video", "--prompt-file", "prompt.txt", "--reference", "first.png", "--out-dir", "out/v")
     assert code == 3 and result == {"status": "no-route", "fallback": "codeart2d", "kind": "video", "requested": "auto",
                                     "skipped": ["api:xai: no XAI_API_KEY in the environment or the user config file",
+                                                "api:gemini: no GOOGLE_API_KEY or GEMINI_API_KEY in the environment "
+                                                "or the user config file",
                                                 "api:byteplus: no ARK_API_KEY in the environment or the user config file",
                                                 "api:fal: no FAL_KEY in the environment or the user config file",
                                                 "local:grok-acp: Grok Build CLI is not installed (not found on "
