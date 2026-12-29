@@ -673,8 +673,10 @@ class GeminiAdapter(Adapter):
             frames, extra["inputTransform"], extra["crop"] = pad_to_aspect(frames, aspect)
             warnings.append(f"{req.model} renders 16:9 or 9:16: the frames were padded with "
                             f"{extra['inputTransform']['fill']} and job.json records the crop back to {width}x{height}")
-        prompt = req.prompt + (" Use the first image as the starting frame and the second image as the final frame."
-                               if len(frames) > 1 else " Use this image as the starting frame.")
+        prompt = req.prompt
+        if not re.search(r"(?:starting|first) frame", prompt, re.IGNORECASE):  # the prompt may say it already
+            prompt += (" Use the first image as the starting frame and the second image as the final frame."
+                       if len(frames) > 1 else " Use this image as the starting frame.")
         fields = {"model": req.model,
                   "input": [*({"type": "image", "data": base64.b64encode(data).decode("ascii"), "mime_type": meta["mime"]}
                               for meta, data in frames), {"type": "text", "text": prompt}],

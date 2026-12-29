@@ -67,6 +67,13 @@ def test_a_last_frame_is_the_second_image():
     assert "final frame" in fields["input"][-1]["text"]
 
 
+@pytest.mark.parametrize("pin", [False, True])
+def test_a_prompt_that_names_its_frames_is_sent_as_it_is(pin):
+    prompt = "Use the supplied image as the First Frame and last frame. One shot."
+    _, fields = body(request(prompt=prompt, pin=pin))
+    assert fields["input"][-1]["text"] == prompt
+
+
 @pytest.mark.parametrize("changes, message", [
     ({"resolution": "480p"}, "720p, 1080p"), ({"duration": 2}, "3..15"), ({"duration": 12, "pin": True}, "at most 10 s")])
 def test_what_omni_cannot_do_is_refused_before_sending(changes, message):
